@@ -27,6 +27,13 @@ COPY packages/docusaurus-theme-reactor-docgen/package.json ./packages/docusaurus
 # Install all workspace dependencies (root has no package.json, so we use recursive mode).
 RUN pnpm -r install --frozen-lockfile
 
+# postman-code-generators ships old lodash and faker copies inside its own tarball,
+# where pnpm overrides cannot reach. The codegens resolve the patched copies from
+# the parent package instead.
+RUN for d in /repo/node_modules/.pnpm/postman-code-generators@*/node_modules/postman-code-generators/codegens/*/node_modules; do \
+      rm -rf "$d/lodash" "$d/@faker-js"; \
+    done
+
 # Bring in the rest of the sources (but do NOT build here).
 COPY . .
 
@@ -38,7 +45,12 @@ WORKDIR /repo
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 
-RUN corepack enable
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && corepack enable \
+    # Only pnpm is used at runtime. npm (and its bundled tar/undici) is not needed.
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY --from=deps /repo /repo
 
