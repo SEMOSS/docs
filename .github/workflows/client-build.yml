@@ -3,6 +3,10 @@ on:
   push:
     branches:
       - main
+  # Weekly rebuild picks up base-image fixes with no code change.
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
 jobs:
   build:
     runs-on: codebuild-semoss-github-runner-${{ github.run_id }}-${{ github.run_attempt }}
